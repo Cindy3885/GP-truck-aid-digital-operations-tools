@@ -158,7 +158,9 @@ The following cropped image was taken from the original website homepage. It sho
 
 ![Original GP Truck Aid 24-hour towing and truck repair homepage](original-project/branding/24hr%20truck%20towing%20and%20truck%20repair%20near%20me.jpeg)
 
-This image is retained as historical website content and illustrates the original service positioning.
+![Original GP Truck Aid 24-hour towing and truck repair mobile homepage](phone.jpg)
+
+These images are retained as historical website content and illustrates the original service positioning.
 
 ---
 
