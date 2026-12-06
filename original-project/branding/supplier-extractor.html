@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supplier Product Extractor</title>
+<style>
+body { font-family: Arial, sans-serif; padding: 20px; max-width: 700px; margin: auto; }
+button, input { padding: 12px; margin: 8px 0; width: 100%; box-sizing: border-box; }
+button { background: #17365d; color: white; border: 0; border-radius: 5px; }
+#status { white-space: pre-wrap; margin-top: 15px; }
+</style>
+</head>
+<body>
+
+<h2>Supplier Product Extractor</h2>
+<p>Select the original response-new.json file. It stays on your computer.</p>
+
+<input type="file" id="file" accept=".json">
+
+<label>Product code</label>
+<input id="code" value="+27KCNFLSBPR">
+
+<button onclick="extract()">Extract Complete Product Data</button>
+
+<div id="status">Waiting for file...</div>
+
+<button id="download" onclick="saveFile()" style="display:none">
+Download Extracted Product JSON
+</button>
+
+<script>
+let extractedData = null;
+
+function extract() {
+    const file = document.getElementById("file").files[0];
+    const code = document.getElementById("code").value.trim();
+    const status = document.getElementById("status");
+
+    if (!file) {
+        alert("Please select response-new.json first.");
+        return;
+    }
+
+    status.textContent = "Reading the file. Please wait...";
+    document.getElementById("download").style.display = "none";
+    extractedData = null;
+
+    const reader = new FileReader();
+
+    reader.onload = function(event) {
+        try {
+            status.textContent = "Processing supplier data...";
+
+            const data = JSON.parse(event.target.result);
+            let bestMatch = null;
+            let bestScore = -1;
+
+            const importantFields = [
+                "images", "stock", "variants", "pricing",
+                "fullDescription", "description", "category",
+                "sizes", "colours", "colors"
+            ];
+
+            function search(node) {
+                if (!node || typeof node !== "object") return;
+
+                if (!Array.isArray(node)) {
+                    const matchesCode = Object.values(node).some(
+                        value => value === code
+                    );
+
+                    if (matchesCode) {
+                        const keys = Object.keys(node).map(
+                            key => key.toLowerCase()
+                        );
+
+                        const score = importantFields.filter(
+                            field => keys.includes(field.toLowerCase())
+                        ).length;
+
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestMatch = node;
+                        }
+                    }
+                }
+
+                for (const value of Object.values(node)) {
+                    if (value && typeof value === "object") {
+                        search(value);
+                    }
+                }
+            }
+
+            search(data);
+
+            if (!bestMatch) {
+                status.textContent =
+                    "Product not found. Check the product code.";
+                return;
+            }
+
+            extractedData = {
+                extraction: "Complete supplier product record",
+                productCode: code,
+                extractedAt: new Date().toISOString(),
+                originalFile: file.name,
+                completeProductRecord: bestMatch
+            };
+
+            const resultText = JSON.stringify(extractedData, null, 2);
+            const blob = new Blob([resultText], {
+                type: "application/json"
+            });
+
+            const sizeKB = (blob.size / 1024).toFixed(1);
+
+            status.textContent =
+                "SUCCESS - Product found!\n\n" +
+                "Product code: " + code + "\n" +
+                "Extracted file size: " + sizeKB + " KB\n\n" +
+                "The complete product record is ready.\n" +
+                "It retains the original images, variants, stock, " +
+                "pricing and other product fields.";
+
+            document.getElementById("download").style.display = "block";
+
+        } catch (error) {
+            status.textContent =
+                "Error: " + error.message +
+                "\nCheck that the selected file is valid JSON.";
+        }
+    };
+
+    reader.onerror = function() {
+        status.textContent = "Could not read the selected file.";
+    };
+
+    reader.readAsText(file);
+}
+
+function saveFile() {
+    if (!extractedData) return;
+
+    const blob = new Blob(
+        [JSON.stringify(extractedData, null, 2)],
+        { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "Kiddies-Long-Sleeve-Extract.json";
+    link.click();
+
+    URL.revokeObjectURL(url);
+}
+</script>
+
+</body>
+</html>
+
